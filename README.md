@@ -1,12 +1,100 @@
-# Production-Grade GitOps-Driven Microservices
+<h1 align="center">🚀 Production-Grade GitOps-Driven Microservices on AWS EKS</h1>
 
-A hands-on, end-to-end GitOps project that deploys the **Online Boutique** microservices demo on **AWS EKS**, using Terraform for infrastructure, GitHub Actions for CI, Argo CD for CD, Argo CD Image Updater for automated image rollouts, and a full observability stack (Prometheus, Grafana, Alertmanager, Elasticsearch, Filebeat, Kibana) with autoscaling (HPA).
+<p align="center">
+  <b>End-to-end GitOps platform: 11 polyglot microservices delivered from a git commit to production on Amazon EKS, with no manual <code>kubectl apply</code></b><br>
+  Terraform · GitHub Actions · GHCR · Argo CD · Argo CD Image Updater · Gateway API · ExternalDNS · Prometheus · Grafana · Alertmanager · ELK · HPA
+</p>
 
-Repository: [keshavp07-git/Production-Grade-GitOps-Driven-Microservices](https://github.com/keshavp07-git/Production-Grade-GitOps-Driven-Microservices)
+<p align="center">
+  <img src="https://img.shields.io/badge/AWS-EKS-FF9900?logo=amazonaws&logoColor=white" alt="AWS EKS">
+  <img src="https://img.shields.io/badge/IaC-Terraform-7B42BC?logo=terraform&logoColor=white" alt="Terraform">
+  <img src="https://img.shields.io/badge/Kubernetes-326CE5?logo=kubernetes&logoColor=white" alt="Kubernetes">
+  <img src="https://img.shields.io/badge/Helm-0F1689?logo=helm&logoColor=white" alt="Helm">
+  <img src="https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white" alt="GitHub Actions">
+  <img src="https://img.shields.io/badge/CD-Argo%20CD-EF7B4D?logo=argo&logoColor=white" alt="Argo CD">
+  <img src="https://img.shields.io/badge/Prometheus-E6522C?logo=prometheus&logoColor=white" alt="Prometheus">
+  <img src="https://img.shields.io/badge/Grafana-F46800?logo=grafana&logoColor=white" alt="Grafana">
+  <img src="https://img.shields.io/badge/ELK-005571?logo=elasticstack&logoColor=white" alt="ELK">
+  <img src="https://img.shields.io/badge/Security-Trivy-1904DA?logo=aqua&logoColor=white" alt="Trivy">
+</p>
+
+<p align="center">
+  <img src="docs/images/Gitops_Project.gif" alt="GitOps workflow animation" width="900">
+</p>
 
 ---
 
-## Table of Contents
+## 📌 Project Overview
+
+This project takes the **Online Boutique** e-commerce application (11 microservices in Go, C#, Node.js, Python and Java, talking over gRPC) and runs it the way production teams do:
+
+- **Infrastructure as Code**: VPC, EKS cluster, node groups and bastion host are provisioned with **Terraform**, with optional S3 remote state.
+- **Smart CI**: a **GitHub Actions** pipeline detects *which* microservice changed, then builds, scans and pushes **only that image** to **GitHub Container Registry (GHCR)**.
+- **Pull-based CD**: **Argo CD** keeps the cluster in sync with Git. The Helm chart is the single source of truth, with auto-sync and self-heal enabled.
+- **Zero-touch image rollouts**: **Argo CD Image Updater** watches GHCR and rolls out the newest build automatically, closing the CI → CD loop.
+- **Modern ingress**: **Kubernetes Gateway API** with the **AWS Load Balancer Controller**, plus **ExternalDNS** to create Route 53 records automatically for `app.`, `argocd.`, `grafana.`, `prometheus.` and `kibana.` subdomains.
+- **Full observability**: **Prometheus + Grafana** for metrics, **Alertmanager → Slack** for alerts (firing *and* resolved), and **Elasticsearch + Filebeat + Kibana** for centralized logs.
+- **Elastic scaling**: **metrics-server + HPA** scale services horizontally under load, with replicas visible live in Kibana.
+
+---
+
+## ✨ Key Highlights
+
+| Area | What was implemented | Impact |
+| --- | --- | --- |
+| **Provisioning** | Terraform modules for VPC, EKS and bastion host | Reproducible environment in minutes, destroyable with one command |
+| **CI** | Path-filtered, reusable GitHub Actions workflow (matrix per service) | Only changed services are rebuilt, so pipelines are faster and cheaper |
+| **Registry** | GHCR packages linked to the repo with scoped Actions access | No long-lived registry credentials in the pipeline |
+| **CD** | Argo CD `Application` on a Helm chart with auto-sync and self-heal | Drift is reverted automatically; Git is the only way to change prod |
+| **Release automation** | Argo CD Image Updater (`newest-build` strategy) | New images reach the cluster with no manual tag bumps |
+| **Networking** | Gateway API + AWS LBC + `TargetGroupConfiguration` + ExternalDNS | One ALB, host-based routing, automatic DNS |
+| **Monitoring** | kube-prometheus-stack, custom Grafana/Prometheus routes | Pod-level and node-level visibility |
+| **Alerting** | Alertmanager → Slack, webhook stored in a Kubernetes Secret | Real-time firing and resolved notifications without leaking secrets |
+| **Logging** | EBS CSI driver + Elasticsearch + Filebeat + Kibana | Centralized, searchable logs for every pod |
+| **Scaling** | metrics-server + HPA on frontend, cart, checkout and recommendation | Services scale out automatically under load |
+
+---
+
+## 🧰 Tech Stack
+
+| Category | Tools |
+| --- | --- |
+| Cloud | AWS (EKS, EC2, VPC, ALB, Route 53, ACM, EBS, IAM, S3) |
+| Infrastructure as Code | Terraform |
+| Containers & Orchestration | Docker, Kubernetes, Helm, Kustomize |
+| CI | GitHub Actions, GitHub Container Registry (GHCR) |
+| CD / GitOps | Argo CD, Argo CD Image Updater |
+| Networking | Gateway API, AWS Load Balancer Controller, ExternalDNS |
+| Monitoring & Alerting | Prometheus, Grafana, Alertmanager, Slack |
+| Logging | Elasticsearch, Filebeat, Kibana |
+| Scaling | metrics-server, Horizontal Pod Autoscaler |
+
+---
+
+## 🔄 How It Works: Commit to Production
+
+```text
+ Developer pushes code
+        │
+        ▼
+ GitHub Actions ── detects changed service ──► build ► scan ► push image to GHCR
+                                                                   │
+                                                                   ▼
+                                     Argo CD Image Updater detects the newest image
+                                                                   │
+                                                                   ▼
+                     Argo CD syncs the Helm release on EKS (auto-sync + self-heal)
+                                                                   │
+                                                                   ▼
+        Gateway API + ALB + ExternalDNS ──► https://app.<your-domain>
+                                                                   │
+                                                                   ▼
+          Prometheus / Grafana / Alertmanager → Slack  ·  Filebeat → Elasticsearch → Kibana
+```
+
+---
+
+## 📑 Table of Contents
 
 1. [About the Application](#about-the-application)
 2. [Architecture](#architecture)
@@ -47,7 +135,7 @@ Online Boutique is a cloud-native e-commerce demo built as a **microservices arc
 
 Screenshot of the application:
 
-![image.png](docs/images/Screenshot01.png)
+<p align="center"><img src="docs/images/Screenshot01.png" alt="Online Boutique storefront" width="900"></p>
 
 ### Data & persistence
 
@@ -71,13 +159,11 @@ Most services are **stateless**; only the cart uses persistence (Redis). This is
 
 ## Architecture
 
-![image.png](docs/images/Architecture01.png)
+<p align="center"><img src="docs/images/Architecture01.png" alt="Online Boutique service architecture" width="900"></p>
 
 ### Project (GitOps) Architecture
 
-![Gitops Project.gif](docs/images/Gitops_Project.gif)
-
-![Gitops Project.drawio.png](docs/images/Gitops_Project.png)
+<p align="center"><img src="docs/images/Gitops_Project.png" alt="GitOps project architecture on AWS EKS" width="900"></p>
 
 ---
 
@@ -555,19 +641,23 @@ Initially, the Helm chart was structured as a single monolithic repository, with
 
 Once the images are in GitHub Packages, connect them to the repository so they show up linked to it:
 
-![image-magik.png](docs/images/image-magik.png)
+**All service images published to GHCR:**
+
+<p align="center"><img src="docs/images/Screenshot%202026-10-27%20202007.png" alt="GHCR packages list" width="900"></p>
+
+**Packages linked to the repository (see the *Packages* sidebar):**
+
+<p align="center"><img src="docs/images/Screenshot%202026-10-27%20204354.png" alt="Repository with linked packages" width="900"></p>
 
 Go to the image → **Package settings**, and give the repository permission to run actions. Granting **Write access** under *Package* allows the repository to push/pull that package. It is the "door access to the building": without it, a push fails even if the workflow itself has write permission.
 
-![image.png](docs/images/image.png)
+<p align="center"><img src="docs/images/Screenshot%202026-10-27%20204508.png" alt="Package settings: repository source and Actions access" width="900"></p>
 
 Add the repository:
 
-![image.png](docs/images/image%201.png)
+<p align="center"><img src="docs/images/Screenshot%202026-10-27%20204522.png" alt="Add repository to package Actions access" width="900"></p>
 
-Give the package write permission:
-
-![image.png](docs/images/image%202.png)
+Then change the role for the repository from **Read** to **Write** using the **Role** dropdown shown above.
 
 Now add the workflow files. Create the directory at the root of the repo:
 
@@ -700,6 +790,10 @@ jobs:
 
 Push the code and verify CI: change something under `src/` and the action should trigger immediately. Check for the build success message.
 
+<p align="center"><img src="docs/images/Screenshot%202026-10-27%20210658.png" alt="GitHub Actions: detect-changes and build-and-push succeeded" width="900"></p>
+
+*Only the changed service (`adservice` here) was detected and rebuilt.*
+
 ### 8. CD with Argo CD
 
 Argo CD is installed and exposed. The application code, Helm chart and Helm values are already in the repo.
@@ -810,7 +904,9 @@ kubectl apply -f boutique-app.yaml
 
 Check the Argo CD UI; the app should be visible and **Synced**:
 
-![image.png](docs/images/image%203.png)
+<p align="center"><img src="docs/images/Screenshot%202026-10-28%20111540.png" alt="Argo CD boutique-app Healthy and Synced" width="900"></p>
+
+<p align="center"><img src="docs/images/Screenshot%202026-10-28%20111552.png" alt="Argo CD resource tree with HTTPRoute and TargetGroupConfiguration" width="900"></p>
 
 ### 9. Argo CD Image Updater (CI + CD integration)
 
@@ -952,9 +1048,7 @@ boutique-image-updater   13s
 
 Open the Argo CD UI, and in a separate tab run the CI pipeline (or trigger it by changing code). The updated images are picked up automatically in Argo CD:
 
-![image.png](docs/images/image%204.png)
-
-![image.png](docs/images/image%205.png)
+<p align="center"><img src="docs/images/image%204.png" alt="Argo CD rolling out new images from Image Updater" width="900"></p>
 
 Access the website at `app.<your-domain>`; it should be accessible.
 
@@ -974,45 +1068,33 @@ kubectl create ns monitoring
 
 Go to [api.slack.com/apps](https://api.slack.com/apps). If you have no Slack account, you will be asked to set one up first. Sign in with Google:
 
-![image.png](docs/images/image%206.png)
+<p align="center"><img src="docs/images/image%206.png" alt="Screenshot" width="900"></p>
 
-Create a workspace:
+Create a workspace (e.g. **DEVOPS**).
 
-![image.png](docs/images/image%207.png)
-
-![image.png](docs/images/image%208.png)
-
-Create a dedicated public channel for alerts, e.g. **`#alertmanager`**:
-
-![image.png](docs/images/image%209.png)
-
-![image.png](docs/images/image%2010.png)
+Create a dedicated public channel for alerts, e.g. **`#alertmanager`**.
 
 Go to [api.slack.com/apps](https://api.slack.com/apps) again and create an app **from scratch**:
 
-![image.png](docs/images/image%2011.png)
+<p align="center"><img src="docs/images/image%2011.png" alt="Screenshot" width="900"></p>
 
-![image.png](docs/images/image%2012.png)
+<p align="center"><img src="docs/images/image%2012.png" alt="Screenshot" width="900"></p>
 
-Give it a name, choose the workspace and create:
-
-![image.png](docs/images/image%2013.png)
+Give it a name, choose the workspace and click **Create App**.
 
 Open **Incoming Webhooks**:
 
-![image.png](docs/images/image%2014.png)
+<p align="center"><img src="docs/images/image%2014.png" alt="Screenshot" width="900"></p>
 
 Turn it ON:
 
-![image.png](docs/images/image%2015.png)
+<p align="center"><img src="docs/images/image%2015.png" alt="Screenshot" width="900"></p>
 
-Scroll down and click **Add New Webhook to Workspace**, select the channel and allow:
-
-![image.png](docs/images/image%2016.png)
+Scroll down and click **Add New Webhook to Workspace**, select the `#alertmanager` channel and click **Allow**.
 
 Copy the webhook URL and keep it safe:
 
-![image.png](docs/images/image%2017.png)
+<p align="center"><img src="docs/images/image%2017.png" alt="Screenshot" width="900"></p>
 
 > **Never expose a real Slack webhook URL** in a repo or message; anyone with it can post to your channel. Store it in a Kubernetes Secret instead of plain text in `values.yaml`, then mount the secret into the pod.
 
@@ -1098,11 +1180,9 @@ kubectl get svc -n monitoring
 
 You should see the alert firing messages and integration message in Slack:
 
-![image.png](docs/images/image%2018.png)
+<p align="center"><img src="docs/images/Screenshot%202026-11-30%20164227.png" alt="Alertmanager firing and resolved alerts in Slack" width="900"></p>
 
-Because `send_resolved: true` is set, you will see both resolved and firing alerts:
-
-![image.png](docs/images/image%2019.png)
+Because `send_resolved: true` is set, you get both **FIRING** and **RESOLVED** messages (see the `[RESOLVED]` entry above).
 
 #### Expose Grafana and Prometheus
 
@@ -1158,7 +1238,7 @@ kubectl apply -f target-grp-grafana.yaml
 
 Wait a few moments (it can take a bit to update), then open it in your browser:
 
-![image.png](docs/images/image%2020.png)
+<p align="center"><img src="docs/images/image%2020.png" alt="Screenshot" width="900"></p>
 
 Get the Grafana `admin` password:
 
@@ -1166,19 +1246,19 @@ Get the Grafana `admin` password:
 kubectl --namespace monitoring get secrets kube-prometheus-stack-grafana -o jsonpath="{.data.admin-password}" | base64 -d ; echo
 ```
 
-![image.png](docs/images/image%2021.png)
+<p align="center"><img src="docs/images/image%2021.png" alt="Screenshot" width="900"></p>
 
 All available metrics are visible in the **Drilldown** section:
 
-![image.png](docs/images/image%2022.png)
+<p align="center"><img src="docs/images/image%2022.png" alt="Screenshot" width="900"></p>
 
 Explore the pre-created dashboards:
 
-![image.png](docs/images/image%2023.png)
+<p align="center"><img src="docs/images/image%2023.png" alt="Screenshot" width="900"></p>
 
 Check the graphs pod-wise and node-wise:
 
-![image.png](docs/images/image%2024.png)
+<p align="center"><img src="docs/images/image%2024.png" alt="Screenshot" width="900"></p>
 
 Now expose **Prometheus** the same way.
 
@@ -1248,13 +1328,13 @@ prometheus-route   ["prometheus.<your-domain>"]       41s
 
 Open Prometheus in the browser:
 
-![image.png](docs/images/image%2025.png)
+<p align="center"><img src="docs/images/image%2025.png" alt="Screenshot" width="900"></p>
 
 Check all available metrics:
 
-![image.png](docs/images/image%2026.png)
+<p align="center"><img src="docs/images/image%2026.png" alt="Screenshot" width="900"></p>
 
-![image.png](docs/images/image%2027.png)
+<p align="center"><img src="docs/images/image%2027.png" alt="Screenshot" width="900"></p>
 
 ### 2. Logging
 
@@ -1627,7 +1707,7 @@ kibana-tg-config   eck-kibana-kb-http   85s
 
 Open Kibana in the browser at `kibana.<your-domain>`:
 
-![image.png](docs/images/image%2028.png)
+<p align="center"><img src="docs/images/image%2028.png" alt="Screenshot" width="900"></p>
 
 The default user is `elastic`. Get the password:
 
@@ -1637,29 +1717,29 @@ kubectl get secret eck-elasticsearch-es-elastic-user -n logging -o go-template='
 
 Go to the **Discover** section:
 
-![image.png](docs/images/image%2029.png)
+<p align="center"><img src="docs/images/image%2029.png" alt="Screenshot" width="900"></p>
 
 In the search field, type `namespace`, select `kubernetes.namespace`, click it and select your app namespace:
 
-![image.png](docs/images/image%2030.png)
+<p align="center"><img src="docs/images/image%2030.png" alt="Screenshot" width="900"></p>
 
 Click the plus icon to view logs from that namespace:
 
-![image.png](docs/images/image%2031.png)
+<p align="center"><img src="docs/images/image%2031.png" alt="Screenshot" width="900"></p>
 
 View the logs:
 
-![image.png](docs/images/image%2032.png)
+<p align="center"><img src="docs/images/image%2032.png" alt="Screenshot" width="900"></p>
 
 Expand an entry to see the full log in JSON or table format:
 
-![image.png](docs/images/image%2033.png)
+<p align="center"><img src="docs/images/image%2033.png" alt="Screenshot" width="900"></p>
 
 Similarly you can check any pod's logs by adding the right field and combining multiple labels. For example, to see the `frontend` app logs, add the field `app`:
 
-![image.png](docs/images/image%2034.png)
+<p align="center"><img src="docs/images/image%2034.png" alt="Screenshot" width="900"></p>
 
-![image.png](docs/images/image%2035.png)
+<p align="center"><img src="docs/images/image%2035.png" alt="Screenshot" width="900"></p>
 
 Now only the `frontend` pod's logs in the `boutique-app` namespace are shown.
 
@@ -1816,17 +1896,28 @@ The frontend scales up automatically. Validate the CPU trigger with `kubectl top
 
 Apply the same HPA structure (just change `name`) for `cartservice`, `checkoutservice` and `recommendationservice`:
 
-![image.png](docs/images/image%2036.png)
+<p align="center"><img src="docs/images/image%2036.png" alt="Screenshot" width="900"></p>
 
-![image.png](docs/images/image%203.png)
+<p align="center"><img src="docs/images/Screenshot%202026-10-28%20111540.png" alt="Argo CD app after HPAs were added" width="900"></p>
 
-![image.png](docs/images/image%2037.png)
+<p align="center"><img src="docs/images/image%2037.png" alt="Screenshot" width="900"></p>
 
 ---
 
 ## 🎉 Congratulations!
 
 If you've made it this far and deployed the application successfully, you've completed a full hands-on GitOps implementation. Keep building 🚀
+
+---
+
+## 👨‍💻 Author
+
+**Keshav Prajapati**, DevOps / Cloud Engineer
+
+- GitHub: [@keshavp07-git](https://github.com/keshavp07-git)
+- Portfolio: [keshav-porfolio-oz.vercel.app](https://keshav-porfolio-oz.vercel.app/)
+
+⭐ If this project helped you, consider giving it a star!
 
 ---
 
