@@ -60,7 +60,9 @@ jobs:
           vuln-type: os,library
 
       # -------------------
-      # Push image (only if scan passes)
+      # Push image
+      # Note: Trivy exit-code is 0, so the scan reports findings but does not
+      # block the push. Set exit-code: 1 above to fail the build on HIGH/CRITICAL.
       # -------------------
       - name: Push Image
         run: |

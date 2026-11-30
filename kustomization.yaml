@@ -4,10 +4,14 @@ kind: Kustomization
 resources:
   - microservices-extra-kube-manifests/HTTProute.yaml
   - microservices-extra-kube-manifests/target-grp.yaml
+  - scaling/frontend-hpa.yaml
+  - scaling/cartservice-hpa.yaml
+  - scaling/checkoutservice-hpa.yaml
+  - scaling/recommendationservice-hpa.yaml
 
 helmCharts:
   - name: onlineboutique
-    repo: oci://ghcr.io/laxmikantagiri
+    repo: oci://ghcr.io/keshavp07-git
     version: 0.10.4
     releaseName: boutique-app
     namespace: boutique-app
