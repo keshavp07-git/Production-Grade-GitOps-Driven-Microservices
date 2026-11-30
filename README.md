@@ -1915,7 +1915,6 @@ If you've made it this far and deployed the application successfully, you've com
 **Keshav Prajapati**, DevOps / Cloud Engineer
 
 - GitHub: [@keshavp07-git](https://github.com/keshavp07-git)
-- Portfolio: [keshav-porfolio-oz.vercel.app](https://keshav-porfolio-oz.vercel.app/)
 
 ⭐ If this project helped you, consider giving it a star!
 
